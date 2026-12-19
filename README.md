@@ -87,7 +87,7 @@ Para escolher as prioridades de um perfil, abra **Dock, aplicativos e janelas �
 
 - Se o editor abrir mas a aplicação falhar, confirme que a sessão atual usa Plasma 6 em Wayland e que a unidade `plasma-plasmashell.service` está ativa no gerenciador systemd de usuário.
 - Se o perfil precisar de um componente opcional, instale a dependência indicada ou desative a integração e escolha um esquema de cores disponível.
-- Se a rotação estiver parada, confira o estado da unidade e seu diário com os comandos acima. A rotação aguarda o Plasma quando iniciada antes do login.
+- Se a rotação estiver parada, confira o estado da unidade e seu diário com os comandos acima. Quando ativada, a rotação inicia com a sessão do Plasma e encerra ao sair dela.
 
 Os perfis salvos, as configurações da rotação e os caminhos das imagens ficam nos diretórios XDG do usuário. O instalador e o repositório distribuem somente o código e os perfis de exemplo.
 

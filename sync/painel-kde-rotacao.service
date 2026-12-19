@@ -1,5 +1,8 @@
 [Unit]
 Description=Rotação ponderada dos papéis de parede no Plasma
+PartOf=graphical-session.target
+Requisite=plasma-plasmashell.service
+After=plasma-plasmashell.service
 
 [Service]
 ExecStart=/usr/bin/python3 %h/.local/lib/painel-kde/rotacao.py
@@ -8,4 +11,4 @@ RestartSec=5s
 Nice=5
 
 [Install]
-WantedBy=default.target
+WantedBy=plasma-workspace.target

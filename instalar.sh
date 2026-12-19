@@ -32,6 +32,11 @@ DESKTOP
 
 runtime_dir=${XDG_RUNTIME_DIR:-"/run/user/$(id -u)"}
 if [ -S "$runtime_dir/systemd/private" ]; then
+    rotation_service=painel-kde-rotacao.service
+    if [ -L "$config_dir/systemd/user/default.target.wants/$rotation_service" ]; then
+        systemctl --user reenable --no-reload "$rotation_service"
+    fi
     systemctl --user daemon-reload
+    systemctl --user try-restart "$rotation_service"
 fi
 printf '%s\n' 'Abra Painel KDE no menu de aplicativos ou pelo KRunner.'
