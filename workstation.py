@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 import shutil
 
-from plasma import CONFIG, DATA, command, dbus, installed_appearance
+from plasma import (CONFIG, DATA, PALETTE_BASELINE, PALETTE_PROFILE, PALETTE_SCHEME,
+                    command, dbus, installed_appearance)
 import terminal
 
 DOCK_SERVICE = "painel-kde-krema.service"
@@ -13,7 +14,12 @@ DOLPHIN_ENTRY = DATA.parent / "applications/org.kde.dolphin.desktop"
 KVANTUM = CONFIG / "Kvantum"
 KONSOLE = DATA.parent / "konsole"
 GTK = ("org.gnome.desktop.interface", "color-scheme")
+ROTATION_PRIORITIES = {"rotation_accent": "accent", "rotation_surfaces": "surfaces",
+                       "rotation_titlebars": "titlebars", "rotation_terminal": "terminal"}
 FILES = {
+    "palette_profile": PALETTE_PROFILE,
+    "palette_baseline": PALETTE_BASELINE,
+    "palette_scheme": PALETTE_SCHEME,
     "krema": CONFIG / "kremarc",
     "autostart": AUTOSTART,
     "dolphin": DOLPHIN_ENTRY,
@@ -50,7 +56,7 @@ DARK_SCHEMES = {"BreezeDark", "OxygenDark", "KvMojave", "KvArcDark", "KvDarkRed"
 
 
 def integration(**values):
-    return dict({"dock": "keep", "launchers": "", "edge": 1, "visibility": 2, "size": 48, "spacing": 6, "zoom": 172,
+    return dict({**dict.fromkeys(ROTATION_PRIORITIES, "inherit"), "dock": "keep", "launchers": "", "edge": 1, "visibility": 2, "size": 48, "spacing": 6, "zoom": 172,
                  "dock_opacity": 72, "background": 2, "margin": 8, "show_delay": 90, "hide_delay": 300,
                  "animation": 0, "float": True, "peek": False, "reserve": False, "terminal": False,
                  "terminal_engine": "konsole", "terminal_header": "tabs", "terminal_opacity": 87, "terminal_size": 11, "terminal_font": "monospace",
@@ -93,7 +99,7 @@ def save_state(target):
         if path.is_file():
             shutil.copy2(path, directory / name)
     payload = {"keys": {name: read_key(*key) for name, key in KEYS.items()},
-               "dock": dock_active()}
+               "dock": dock_active(), "palette_state": True}
     if shutil.which("gsettings"):
         try:
             payload["gtk"] = command("gsettings", "get", *GTK).strip("'")
@@ -108,6 +114,8 @@ def restore_state(target):
         return
     data = json.loads((directory / "estado.json").read_text(encoding="utf-8"))
     for name, path in FILES.items():
+        if name.startswith("palette_") and not data.get("palette_state"):
+            continue
         previous = directory / name
         if previous.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -269,6 +277,8 @@ def validate_options(raw):
         raise ValueError("O tamanho da fonte do terminal deve ficar entre 7 e 30 pt.")
     if options["dock"] not in ("keep", "krema", "native") or options["dolphin"] not in ("keep", "normal", "glass"):
         raise ValueError("Modo de integração desconhecido.")
+    if any(options[key] not in ("inherit", "theme", "wallpaper") for key in ROTATION_PRIORITIES):
+        raise ValueError("Prioridade de rotação desconhecida.")
     if options["terminal_engine"] not in ("konsole", "ghostty") or options["terminal_header"] not in ("tabs", "native", "hidden"):
         raise ValueError("Terminal ou cabeçalho desconhecido.")
     if options["borderless"] not in ("keep", "true", "false") or options["dolphin_theme"] not in KV_THEMES:

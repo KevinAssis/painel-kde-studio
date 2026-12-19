@@ -19,6 +19,9 @@ PERSONAL = DATA / "perfis"
 SERVICE = "plasma-plasmashell.service"
 LAYOUT_FILES = ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc")
 BACKUP = STATE / "anterior"
+PALETTE_PROFILE = STATE / "paleta-perfil.json"
+PALETTE_BASELINE = STATE / "paleta-fixa.json"
+PALETTE_SCHEME = DATA.parent / "color-schemes" / "PainelKDEWallpaper.colors"
 FLAGS = dict(location=EDGES, lengthMode=LENGTHS, alignment=ALIGNMENTS, hiding=VISIBILITY,
              opacity=OPACITIES)
 
@@ -107,6 +110,10 @@ def restore_from(source):
     else:
         raise RuntimeError("O Plasma Shell não voltou a responder.")
     command("plasma-apply-desktoptheme", former["theme"])
+    saved_scheme = source / "integracoes" / "palette_scheme"
+    if saved_scheme.is_file() and former["scheme"] == PALETTE_SCHEME.stem:
+        PALETTE_SCHEME.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(saved_scheme, PALETTE_SCHEME)
     command("plasma-apply-colorscheme", former["scheme"])
     channels = former["accent"].split(",")
     if len(channels) >= 3 and all(part.isdecimal() and int(part) <= 255 for part in channels[:3]):
@@ -128,7 +135,7 @@ def widget_id(widget):
 
 def capture_profile(name):
     from paleta import BASELINE, SCHEME, read_state
-    from workstation import capture_dock, read_key
+    from workstation import ROTATION_PRIORITIES, capture_dock, read_key
 
     script = (Path(__file__).parent / "plasma-capture.js").read_text(encoding="utf-8")
     with lock():
@@ -144,9 +151,13 @@ def capture_profile(name):
         accent = "#" + "".join(f"{int(value):02x}" for value in channels) if (
             len(channels) == 3 and all(value.isdecimal() and int(value) <= 255 for value in channels)
         ) else "#3daee9"
+        integrations = capture_dock()
+        priorities = read_state(PALETTE_PROFILE).get("priorities", {})
+        integrations.update({option: priorities.get(role, "inherit")
+                             for option, role in ROTATION_PRIORITIES.items()})
         profile = {"name": name, "description": "Capturado do layout atual do Plasma.",
                    "scheme": scheme, "theme": theme, "accent": accent, "wallpaper": "",
-                   "panels": panels, "integrations": capture_dock()}
+                   "panels": panels, "integrations": integrations}
         validate(profile)
         return profile
 
@@ -219,7 +230,8 @@ def layout_script(profile, replace):
 
 
 def apply(profile, replace=False):
-    from workstation import configure, missing_integrations
+    from terminal import save
+    from workstation import ROTATION_PRIORITIES, configure, missing_integrations
 
     validate(profile)
     missing = missing_integrations(profile)
@@ -240,6 +252,9 @@ def apply(profile, replace=False):
             result = evaluate(script)
             if "PAINEL_KDE_OK" not in result:
                 raise RuntimeError(result or "O Plasma não confirmou o novo layout.")
+            priorities = {role: profile.get("integrations", {}).get(option, "inherit")
+                          for option, role in ROTATION_PRIORITIES.items()}
+            save(PALETTE_PROFILE, json.dumps({"priorities": priorities, "revision": time.time_ns()}) + "\n")
         except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
             try:
                 restore_from(pending)

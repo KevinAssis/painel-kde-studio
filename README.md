@@ -81,6 +81,8 @@ journalctl --user -u painel-kde-rotacao.service -f
 
 **Paleta do papel de parede** pode atualizar o destaque e as barras de título ou estender o tom às superfícies que usam as cores do Plasma, incluindo o launcher. A rotação preserva o estilo do Plasma, os efeitos do painel e a decoração das janelas. Estilos com cores próprias, como Oxygen, mantêm essas cores na barra enquanto os aplicativos compatíveis acompanham a paleta. Ajuste a intensidade, inclua o Ghostty se desejar ou escolha **Fixa do perfil** para recuperar a aparência anterior. [Cores do Plasma](https://docs.kde.org/stable_kf6/en/plasma-workspace/kcontrol/colors/)
 
+Para escolher as prioridades de um perfil, abra **Dock, aplicativos e janelas › Rotação de cores**. Destaques e seleções, superfícies de janelas e do launcher, barras de título e Ghostty podem seguir a regra global, manter as cores do tema ou usar a cor do papel de parede. As escolhas passam a valer em **Aplicar ao Plasma**. Use **Salvar nos meus perfis** para reutilizá-las. Por exemplo, mantenha os destaques âmbar do Arcade e deixe as superfícies compatíveis acompanharem a imagem.
+
 ## Diagnóstico
 
 - Se o editor abrir mas a aplicação falhar, confirme que a sessão atual usa Plasma 6 em Wayland e que a unidade `plasma-plasmashell.service` está ativa no gerenciador systemd de usuário.

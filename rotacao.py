@@ -11,7 +11,7 @@ import subprocess
 from threading import Event
 import time
 
-from plasma import CONFIG, STATE, evaluate
+from plasma import CONFIG, PALETTE_PROFILE, STATE, evaluate
 
 SETTINGS = CONFIG / "painel-kde" / "rotacao.json"
 PROGRESS = STATE / "rotacao-ciclo.json"
@@ -165,18 +165,19 @@ def run():
         wake.clear()
         config = read(SETTINGS, {"folders": [], "minutes": 15})
         folders = config["folders"]
-        if "palette_mode" in config:
-            from paleta import apply_wallpaper_palette, current_wallpaper, settings
+        if "palette_mode" in config or PALETTE_PROFILE.is_file():
+            from paleta import apply_wallpaper_palette, current_wallpaper, settings, wallpaper_roles
 
-            options = settings(config)
+            options = settings(config, read(PALETTE_PROFILE, {}))
+            follows_wallpaper = any(wallpaper_roles(options).values())
             filename = None
-            if options["mode"] != "fixed":
+            if follows_wallpaper:
                 try:
                     filename = current_wallpaper()
                 except (RuntimeError, ValueError, OSError, subprocess.SubprocessError):
                     pass
             signature = (filename, options)
-            if signature != last_palette and (filename or options["mode"] == "fixed"):
+            if signature != last_palette and (filename or not follows_wallpaper):
                 try:
                     accent = apply_wallpaper_palette(filename, options)
                     if accent:

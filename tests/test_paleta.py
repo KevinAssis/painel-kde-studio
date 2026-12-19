@@ -82,3 +82,43 @@ class PaletteTests(TestCase):
             self.assertEqual(theme_calls, [("plasma-apply-desktoptheme", "oxygen")])
             self.assertNotIn("theme", paleta.read_state(baseline))
             dbus.assert_not_called()
+
+    def test_prioridades_substituem_a_regra_global_por_grupo(self):
+        from paleta import settings, wallpaper_roles
+
+        global_config = {"palette_mode": "tint", "palette_terminal": True}
+        active = {"priorities": {"accent": "theme", "titlebars": "theme", "terminal": "inherit"}}
+        self.assertEqual(wallpaper_roles(settings(global_config, active)), {
+            "accent": False, "surfaces": True, "titlebars": False, "terminal": True,
+        })
+        self.assertEqual(wallpaper_roles(settings(
+            {"palette_mode": "fixed"}, {"priorities": {"titlebars": "wallpaper"}}
+        )), {"accent": False, "surfaces": False, "titlebars": True, "terminal": False})
+
+    def test_tonaliza_superficies_sem_alterar_cores_fixas(self):
+        from paleta import compose_prioritized_scheme
+
+        original = """[Colors:Window]
+BackgroundNormal=40,40,40
+ForegroundNormal=220,220,220
+[Colors:Header]
+BackgroundNormal=60,53,45
+[Colors:Selection]
+BackgroundNormal=180,130,50
+[General]
+Name=Base
+[WM]
+activeBackground=60,53,45
+"""
+        with TemporaryDirectory() as folder:
+            base = Path(folder) / "mixed.colors"
+            base.write_text(original)
+            scheme = compose_prioritized_scheme(base,
+                {"accent": False, "surfaces": True, "titlebars": False}, (200, 120, 45), 36,
+                {"WM": {"activeBackground": "62,56,50"}})
+        values = scheme.splitlines()
+        self.assertNotIn("BackgroundNormal=40,40,40", values)
+        self.assertIn("BackgroundNormal=60,53,45", values)
+        self.assertIn("BackgroundNormal=180,130,50", values)
+        self.assertIn("activeBackground=62,56,50", values)
+        self.assertIn("TitlebarIsAccentColored=false", values)

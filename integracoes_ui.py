@@ -2,9 +2,13 @@
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
                              QLabel, QLineEdit, QSpinBox, QTabWidget, QVBoxLayout, QWidget)
 
-from workstation import DOCK_VALUES, KV_THEMES, integration
+from workstation import DOCK_VALUES, KV_THEMES, ROTATION_PRIORITIES, integration
+
+PRIORITY_CHOICES = {"inherit": "Seguir a regra global", "theme": "Manter a cor do tema",
+                    "wallpaper": "Usar a cor do papel de parede"}
 
 CHOICES = {
+    **dict.fromkeys(ROTATION_PRIORITIES, PRIORITY_CHOICES),
     "dock": {"keep": "Manter o atual", "native": "Painéis nativos", "krema": "Krema com zoom parabólico"},
     "edge": {0: "Topo", 1: "Base", 2: "Esquerda", 3: "Direita"},
     "visibility": {0: "Sempre visível", 1: "Recolher com animação", 2: "Desviar de janelas"},
@@ -19,6 +23,8 @@ CHOICES = {
 }
 
 LABELS = {
+    "rotation_accent": "Destaques e seleções", "rotation_surfaces": "Janelas e launcher",
+    "rotation_titlebars": "Barras de título", "rotation_terminal": "Ghostty",
     "dock": "Implementação", "launchers": "IDs fixados (.desktop)", "edge": "Borda", "visibility": "Visibilidade", "size": "Ícones",
     "spacing": "Espaço entre ícones", "zoom": "Zoom máximo", "dock_opacity": "Opacidade do fundo",
     "background": "Fundo", "margin": "Margem flutuante", "show_delay": "Atraso para mostrar",
@@ -50,6 +56,7 @@ class IntegrationsDialog(QDialog):
             "Terminal": ("terminal", "terminal_engine", "terminal_header", "terminal_font", "terminal_size", "terminal_opacity"),
             "Dolphin": ("dolphin", "dolphin_theme", "dolphin_opacity", "blur"),
             "Firefox e janelas": ("firefox", "borderless"),
+            "Rotação de cores": tuple(ROTATION_PRIORITIES),
         }
         for title, keys in sections.items():
             tab = QWidget()
