@@ -1,0 +1,11 @@
+[Unit]
+Description=Rotação ponderada dos papéis de parede no Plasma
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/lib/painel-kde/rotacao.py
+Restart=on-failure
+RestartSec=5s
+Nice=5
+
+[Install]
+WantedBy=default.target

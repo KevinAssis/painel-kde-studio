@@ -1,0 +1,8 @@
+[Unit]
+Description=Krema, dock animado do Plasma
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/krema
+Restart=on-failure
+RestartSec=2s
