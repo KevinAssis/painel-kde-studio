@@ -48,7 +48,7 @@ class RotationDialog(QDialog):
         form.addRow(self.deduplicate)
         self.palette = QComboBox()
         for value, caption in (("fixed", "Fixa do perfil"), ("accent", "Destaque e barras de título"),
-                               ("tint", "Tonalizar também janelas e launcher")):
+                               ("tint", "Tonalizar janelas e launcher compatíveis")):
             self.palette.addItem(caption, value)
         self.palette.setCurrentIndex(max(0, self.palette.findData(stored.get("palette_mode", "fixed"))))
         form.addRow("Paleta do papel de parede", self.palette)

@@ -19,8 +19,6 @@ BASELINE = STATE / "paleta-fixa.json"
 APPLIED = STATE / "paleta-ativa.json"
 GLOBAL_GROUP = ("kdeglobals", "General")
 DECORATION_GROUP = ("kwinrc", "org.kde.kdecoration2")
-ADAPTIVE_THEME = "default"
-BREEZE_DECORATION = "org.kde.breeze"
 
 
 def current_wallpaper():
@@ -94,13 +92,24 @@ def settings(config):
             "terminal": bool(config.get("palette_terminal", False))}
 
 
-def change_decoration(library, theme):
-    library_before = read_key(*DECORATION_GROUP, "library")
-    theme_before = read_key(*DECORATION_GROUP, "theme")
-    if (library_before, theme_before) != (library, theme):
-        write_key(*DECORATION_GROUP, "library", library)
-        write_key(*DECORATION_GROUP, "theme", theme)
-        dbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+def restore_legacy_style(baseline, current):
+    """Recupera uma vez o estilo substituído por versões antigas da rotação."""
+    keys = ("theme", "decoration", "decoration_theme")
+    if not any(key in baseline for key in keys):
+        return
+    if current == SCHEME:
+        theme = baseline.get("theme")
+        if theme and theme != "default" and read_key("plasmarc", "Theme", "name") in ("", "default"):
+            command("plasma-apply-desktoptheme", theme)
+        decoration = (baseline.get("decoration", ""), baseline.get("decoration_theme", ""))
+        active = tuple(read_key(*DECORATION_GROUP, key) for key in ("library", "theme"))
+        if "decoration" in baseline and active == ("org.kde.breeze", "Breeze") and decoration != active:
+            for key, value in zip(("library", "theme"), decoration):
+                write_key(*DECORATION_GROUP, key, value)
+            dbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+    for key in keys:
+        baseline.pop(key, None)
+    save(BASELINE, json.dumps(baseline) + "\n")
 
 
 def apply_wallpaper_palette(filename, options):
@@ -108,16 +117,13 @@ def apply_wallpaper_palette(filename, options):
     with lock():
         current = read_key(*GLOBAL_GROUP, "ColorScheme") or "BreezeDark"
         baseline = read_state(BASELINE)
+        restore_legacy_style(baseline, current)
         if options["mode"] == "fixed":
             if baseline:
                 if current == SCHEME:
                     write_key(*GLOBAL_GROUP, "AccentColor", baseline["accent"])
                     command("plasma-apply-colorscheme", baseline["scheme"])
                     write_key(*GLOBAL_GROUP, "accentColorFromWallpaper", baseline["native_accent"])
-                    if read_key("plasmarc", "Theme", "name") in ("", ADAPTIVE_THEME):
-                        command("plasma-apply-desktoptheme", baseline["theme"])
-                    if read_key(*DECORATION_GROUP, "library") == BREEZE_DECORATION:
-                        change_decoration(baseline["decoration"], baseline["decoration_theme"])
                 tint_terminal()
                 BASELINE.unlink()
             APPLIED.unlink(missing_ok=True)
@@ -126,22 +132,14 @@ def apply_wallpaper_palette(filename, options):
         color = dominant_color(filename)
         accent = hex_color(color)
         terminal_now = read_key(*GLOBAL_GROUP, "TerminalApplication")
-        desktop_theme = read_key("plasmarc", "Theme", "name") or ADAPTIVE_THEME
         if current != SCHEME:
             baseline.update(scheme=current, accent=read_key(*GLOBAL_GROUP, "AccentColor"),
-                            native_accent=read_key(*GLOBAL_GROUP, "accentColorFromWallpaper"),
-                            theme=desktop_theme)
-        if "decoration" not in baseline:
-            baseline.update(decoration=read_key(*DECORATION_GROUP, "library"),
-                            decoration_theme=read_key(*DECORATION_GROUP, "theme"))
+                            native_accent=read_key(*GLOBAL_GROUP, "accentColorFromWallpaper"))
         if "scheme" not in baseline:
-            baseline.update(scheme="BreezeDark", accent="", native_accent="", theme=ADAPTIVE_THEME)
+            baseline.update(scheme="BreezeDark", accent="", native_accent="")
         save(BASELINE, json.dumps(baseline) + "\n")
         save(SCHEME_FILE, compose_scheme(scheme_source(baseline["scheme"]),
                                          options["mode"], options["strength"]))
-        change_decoration(BREEZE_DECORATION, "Breeze")
-        if desktop_theme != ADAPTIVE_THEME:
-            command("plasma-apply-desktoptheme", ADAPTIVE_THEME)
         if current != SCHEME:
             command("plasma-apply-colorscheme", SCHEME)
         command("plasma-apply-colorscheme", "-a", accent)

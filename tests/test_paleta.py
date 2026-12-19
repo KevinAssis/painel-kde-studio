@@ -43,3 +43,42 @@ class PaletteTests(TestCase):
         self.assertIn(".window toolbarview > .top-bar", css)
         self.assertIn("0.84", css)
         self.assertIn("0.90", css)
+
+    def test_restaura_estilo_antigo_uma_vez_e_conserva_nas_trocas(self):
+        from contextlib import nullcontext
+        from unittest.mock import patch
+
+        import paleta
+
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            base = folder / "original.colors"
+            base.write_text("[General]\nName=Oxygen Dark\n")
+            baseline = folder / "baseline.json"
+            baseline.write_text('{"scheme":"OxygenDark","accent":"","native_accent":"",'
+                                '"theme":"oxygen","decoration":"org.kde.breeze","decoration_theme":"Breeze"}')
+            options = {"mode": "tint", "strength": 36, "terminal": False}
+            keys = {(*paleta.GLOBAL_GROUP, "ColorScheme"): paleta.SCHEME,
+                    ("plasmarc", "Theme", "name"): "default",
+                    (*paleta.DECORATION_GROUP, "library"): "org.kde.breeze",
+                    (*paleta.DECORATION_GROUP, "theme"): "Breeze"}
+            with (
+                patch.object(paleta, "BASELINE", baseline),
+                patch.object(paleta, "APPLIED", folder / "applied.json"),
+                patch.object(paleta, "SCHEME_FILE", folder / "generated.colors"),
+                patch.object(paleta, "lock", side_effect=nullcontext),
+                patch.object(paleta, "read_key", side_effect=lambda *key: keys.get(key, "")),
+                patch.object(paleta, "scheme_source", return_value=base),
+                patch.object(paleta, "dominant_color", side_effect=[(50, 150, 200), (200, 75, 35)]),
+                patch.object(paleta, "tint_terminal"),
+                patch.object(paleta, "dbus") as dbus,
+                patch.object(paleta, "command") as command,
+            ):
+                first = paleta.apply_wallpaper_palette("first.png", options)
+                next_color = paleta.apply_wallpaper_palette("next.png", options)
+            self.assertNotEqual(first, next_color)
+            theme_calls = [call.args for call in command.call_args_list
+                           if call.args[0] == "plasma-apply-desktoptheme"]
+            self.assertEqual(theme_calls, [("plasma-apply-desktoptheme", "oxygen")])
+            self.assertNotIn("theme", paleta.read_state(baseline))
+            dbus.assert_not_called()

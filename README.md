@@ -79,7 +79,7 @@ systemctl --user enable --now painel-kde-rotacao.service
 journalctl --user -u painel-kde-rotacao.service -f
 ```
 
-**Paleta do papel de parede** pode atualizar o destaque e as barras de título ou estender o tom às superfícies que usam as cores do Plasma, incluindo o launcher. O modo usa o tema adaptável do Plasma e a decoração Brisa. Ajuste a intensidade, inclua o Ghostty se desejar ou escolha **Fixa do perfil** para recuperar a aparência anterior. [Cores do Plasma](https://docs.kde.org/stable_kf6/en/plasma-workspace/kcontrol/colors/)
+**Paleta do papel de parede** pode atualizar o destaque e as barras de título ou estender o tom às superfícies que usam as cores do Plasma, incluindo o launcher. A rotação preserva o estilo do Plasma, os efeitos do painel e a decoração das janelas. Estilos com cores próprias, como Oxygen, mantêm essas cores na barra enquanto os aplicativos compatíveis acompanham a paleta. Ajuste a intensidade, inclua o Ghostty se desejar ou escolha **Fixa do perfil** para recuperar a aparência anterior. [Cores do Plasma](https://docs.kde.org/stable_kf6/en/plasma-workspace/kcontrol/colors/)
 
 ## Diagnóstico
 

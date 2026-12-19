@@ -139,7 +139,6 @@ def capture_profile(name):
         if scheme == SCHEME:
             base = read_state(BASELINE)
             scheme = base.get("scheme", "BreezeDark")
-            theme = base.get("theme", theme)
             accent = base.get("accent", accent)
         channels = accent.split(",")[:3]
         accent = "#" + "".join(f"{int(value):02x}" for value in channels) if (
